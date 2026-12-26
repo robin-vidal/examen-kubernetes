@@ -1,0 +1,97 @@
+serviceAccount:
+  create: true
+
+rbac:
+  create: true
+
+daemonSet:
+  enabled: true
+
+tolerations:
+  - operator: Exists
+
+extraVolumes:
+  - name: custom-parsers-vol
+    configMap:
+      name: fluent-bit-custom-parsers
+
+extraVolumeMounts:
+  - name: custom-parsers-vol
+    mountPath: /fluent-bit/etc/custom_parsers.conf
+    subPath: custom_parsers.conf
+
+config:
+  service: |
+    [SERVICE]
+        Flush         1
+        Daemon        Off
+        Log_Level     info
+        HTTP_Server   On
+        HTTP_Port     2020
+        Parsers_File  parsers.conf
+        Parsers_File  /fluent-bit/etc/custom_parsers.conf
+
+  inputs: |
+    [INPUT]
+        Name              tail
+        Path              /var/log/containers/*.log
+        multiline.parser  docker, cri
+        Tag               kube.*
+        DB                /var/log/flb_kube.db
+        Mem_Buf_Limit     50MB
+        Skip_Long_Lines   On
+
+  filters: |
+    [FILTER]
+        Name                kubernetes
+        Match               kube.*
+        Merge_Log           On
+        Keep_Log            Off
+        K8S-Logging.Parser  On
+        K8S-Logging.Exclude On
+
+    [FILTER]
+        Name                grep
+        Match               kube.*
+        Regex               $kubernetes['namespace_name'] ^todolist$
+
+    [FILTER]
+        Name                rewrite_tag
+        Match               kube.*
+        Rule                $kubernetes['container_name'] ^backend$  todolist.backend  true
+        Rule                $kubernetes['container_name'] ^frontend$ todolist.frontend true
+
+    [FILTER]
+        Name                parser
+        Match               todolist.backend
+        Key_Name            log
+        Parser              uvicorn_access
+        Reserve_Data        On
+
+    [FILTER]
+        Name                parser
+        Match               todolist.frontend
+        Key_Name            log
+        Parser              nginx_access
+        Reserve_Data        On
+
+    [FILTER]
+        Name                modify
+        Match               todolist.*
+        Add                 cluster  minikube
+
+  outputs: |
+    [OUTPUT]
+        Name                opensearch
+        Match               todolist.*
+        Host                opensearch-cluster-master.logging.svc.cluster.local
+        Port                9200
+        Logstash_Format     On
+        Logstash_Prefix     todolist
+        Replace_Dots        On
+        Suppress_Type_Name  On
+        Retry_Limit         False
+
+    [OUTPUT]
+        Name                stdout
+        Match               todolist.*

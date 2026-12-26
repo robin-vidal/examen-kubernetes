@@ -1,0 +1,37 @@
+clusterName: opensearch-cluster
+replicas: 1
+bootstrap:
+  memoryLock: false
+
+persistence:
+  enabled: true
+  size: 10Gi
+  storageClass: ""
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 512Mi
+  limits:
+    cpu: 1
+    memory: 1Gi
+
+plugins:
+  enabled: true
+  installList:
+    - ingest-attachment
+    - mapper-size
+
+opensearchJavaOpts: "-Xms512m -Xmx512m"
+
+service:
+  type: ClusterIP
+  ports:
+    http: 9200
+    transport: 9600
+
+config:
+  opensearch.yml: |-
+    cluster.name: opensearch-cluster
+    network.host: 0.0.0.0
+    plugins.security.disabled: true
