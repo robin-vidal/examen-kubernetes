@@ -1,3 +1,5 @@
+> Pour installer le projet, suivre [DEPLOY.md](DEPLOY.md). Pour les choix techniques et les captures, lire [RAPPORT.md](RAPPORT.md).
+
 # Examen Kubernetes - Instructions
 
 Cet examen évalue votre maîtrise des concepts fondamentaux de Kubernetes en déployant une application fullstack (backend FastAPI + frontend React + base de données) de manière progressive et professionnelle.
